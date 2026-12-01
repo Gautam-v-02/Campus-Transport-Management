@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function DriverLogin() {
   const router = useRouter();
@@ -60,7 +61,7 @@ export default function DriverLogin() {
         <div className="p-7 sm:p-10">
           <p className="text-sm font-semibold text-black">DRIVER MODULE</p>
           <h2 className="mt-2 text-2xl font-bold">Welcome back</h2>
-          <p className="mt-2 text-sm text-gray-500">Sign in with your assigned driver account.</p>
+          <p className="mt-2 text-sm text-gray-500">Sign in with your approved driver account.</p>
 
           <form onSubmit={handleLogin} className="mt-7 space-y-5">
             <label className="block text-sm font-medium">Email address
@@ -75,11 +76,11 @@ export default function DriverLogin() {
             </button>
           </form>
 
-          <div className="mt-7 rounded-xl bg-gray-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Prototype credentials</p>
-            <p className="mt-2 text-sm text-gray-700">rahul@university.edu <span className="text-gray-400">·</span> 123456</p>
-            <p className="mt-1 text-xs text-gray-500">All three demo drivers use password 123456.</p>
+          <div className="mt-5 text-center text-sm text-gray-600">
+            Need a driver account? <Link href="/driver/register" className="font-semibold text-black underline">Register as Driver</Link>
           </div>
+
+          <p className="mt-7 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">New driver applications can sign in after an administrator approves them.</p>
         </div>
       </section>
     </main>

@@ -1,6 +1,7 @@
-import dbConnect from '@/lib/mongodb';
+import dbConnect, { getDatabase } from '@/lib/mongodb';
 import Route from '@/models/Route';
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
 
 function addMinutesToTime(timeStr, minutesToAdd) {
   const [hours, mins] = (timeStr || '08:00').split(':').map(Number);
@@ -29,13 +30,15 @@ function attachArrivalTimes(routeObj) {
 // GET: Fetch all routes or search trips by ?from=...&to=...
 export async function GET(request) {
   try {
-    await dbConnect();
+    const database = await getDatabase();
 
     const { searchParams } = new URL(request.url);
     const from = searchParams.get('from')?.trim().toLowerCase();
     const to = searchParams.get('to')?.trim().toLowerCase();
 
-    const routes = await Route.find({}).lean();
+    const routes = database.isLocal
+      ? await database.collection('routes').find({}).toArray()
+      : (await dbConnect(), await Route.find({}).lean());
     let results = routes.map(attachArrivalTimes);
 
     if (from && to) {
@@ -78,9 +81,36 @@ export async function GET(request) {
 // POST: Create a new route
 export async function POST(request) {
   try {
-    await dbConnect();
+    const database = await getDatabase();
     const body = await request.json();
-    const newRoute = await Route.create(body);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ success: false, error: 'A route object is required.' }, { status: 400 });
+    }
+    if (database.isLocal) {
+      const routeName = typeof body.routeName === 'string' ? body.routeName.trim() : '';
+      const busNumber = typeof body.busNumber === 'string' ? body.busNumber.trim() : '';
+      const capacity = Number(body.capacity);
+      const stops = body.stops === undefined ? [] : body.stops;
+      if (!routeName || !busNumber || !Number.isFinite(capacity) || !Array.isArray(stops)
+        || stops.some((stop) => !stop || typeof stop.name !== 'string' || !Number.isFinite(Number(stop.order)))) {
+        return NextResponse.json({ success: false, error: 'Route name, bus number, capacity, and valid stops are required.' }, { status: 400 });
+      }
+    }
+    const newRoute = database.isLocal
+      ? {
+        ...body,
+        routeName: body.routeName.trim(),
+        busNumber: body.busNumber.trim(),
+        capacity: Number(body.capacity),
+        status: body.status || 'Active',
+        departureTime: body.departureTime || '08:00',
+        stops: (body.stops || []).map((stop) => ({ ...stop, order: Number(stop.order), minutesFromStart: Number(stop.minutesFromStart || 0) })),
+        id: body.id || randomUUID(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+      : (await dbConnect(), await Route.create(body));
+    if (database.isLocal) await database.collection('routes').insertOne(newRoute);
     return NextResponse.json({ success: true, data: newRoute }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });

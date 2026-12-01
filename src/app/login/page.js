@@ -10,7 +10,7 @@ export default function LoginPage() {
         <Link href="/" className="flex items-center gap-2 text-xs font-mono text-gray-500 transition hover:text-black">
           ← BACK_TO_HOME
         </Link>
-        <span className="text-xs font-mono text-gray-400">CAMPUS TRANSIT · ACCOUNT ACCESS</span>
+        <div className="flex items-center gap-4"><Link href="/admin/login" className="text-xs font-mono text-gray-500 hover:text-black">ADMIN</Link><span className="text-xs font-mono text-gray-400">CAMPUS TRANSIT · ACCOUNT ACCESS</span></div>
       </div>
 
       <div className="mx-auto my-auto w-full max-w-5xl py-12">
