@@ -1,5 +1,6 @@
 import "server-only";
 import mongoose from "mongoose";
+import { getLocalDatabase, shouldUseLocalDatabase } from "@/lib/localDatabase";
 
 const globalForMongo = globalThis;
 
@@ -36,6 +37,10 @@ export default connectMongo;
 
 // Driver APIs use the native MongoDB collection interface on this same connection.
 export async function getDatabase() {
+  if (process.env.LOCAL_DATA_MODE === "true" && process.env.NODE_ENV === "production") {
+    throw new Error("LOCAL_DATA_MODE is for local development. Configure MongoDB before production deployment.");
+  }
+  if (shouldUseLocalDatabase()) return getLocalDatabase();
   await connectMongo();
   const database = mongoose.connection.db;
   if (!database) throw new Error("MongoDB connection is not ready.");
